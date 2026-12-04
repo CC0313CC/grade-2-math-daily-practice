@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>倍的认识 · 闯关小游戏</title>
+<style>
+:root{--bg:#FFF6E5;--card:#FFFFFF;--ink:#2B2A33;--sub:#5B6475;--acc:#F28C28;--blue:#3A7BD5;--ok:#2E9E5E;--bad:#D9473F;--line:#E5D6B8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1D2638;--card:#27324A;--ink:#FFF3DC;--sub:#B8C2D6;--line:#3C4968}}
+:root[data-theme="dark"]{--bg:#1D2638;--card:#27324A;--ink:#FFF3DC;--sub:#B8C2D6;--line:#3C4968}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;min-height:100vh;display:flex;justify-content:center}
+#app{width:100%;max-width:560px;padding:18px 16px 36px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:38px;margin:8px 0 0;line-height:1.25}
+p{margin:0;line-height:1.6;font-size:19px}
+.sub{color:var(--sub)}
+.card{background:var(--card);border-radius:22px;padding:18px;border:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;font-size:20px;font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.q{font-size:25px;font-weight:700;line-height:1.7}
+.g1{color:var(--blue)}.g2{color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:4px;font-size:30px;line-height:1.2}
+.step{font-size:18px;font-weight:700;color:var(--sub)}
+.eq{display:flex;gap:8px;align-items:center;justify-content:center;font-size:30px;font-weight:800}
+.slot{width:52px;height:52px;border:3px dashed var(--sub);border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.slot.f{border-style:solid;border-color:var(--acc)}
+.tiles{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:0}
+.tile{width:64px;height:64px;font-size:30px;font-weight:800;border-radius:16px;background:var(--bg);color:var(--ink);border:3px solid var(--line)}
+.tile:disabled{opacity:.25}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font-size:30px;font-weight:800;padding:16px 0;border-radius:18px;background:var(--bg);color:var(--ink);border:3px solid var(--line)}
+.opt.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.go{font-size:24px;font-weight:800;padding:16px 24px;border-radius:18px;background:var(--acc);color:#2B2A33}
+.fb{font-size:20px;font-weight:700;min-height:56px;line-height:1.6}
+.big{font-size:64px;text-align:center}
+.grps{display:flex;flex-wrap:wrap;gap:8px;font-size:30px;line-height:1.2;margin:6px 0}
+.grp{display:inline-flex;gap:6px;padding:6px 12px;border:3px dashed var(--sub);border-radius:22px}
+.cap{font-size:18px;font-weight:700;color:var(--sub)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=document.getElementById("app");
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuf=a=>a.sort(()=>Math.random()-.5);
+const PAIRS=[["○","△"],["□","☆"],["◇","♡"],["△","□"]];
+const TIP=["几倍数 = 一倍数 × 倍数","一倍数 = 几倍数 ÷ 倍数","倍数 = 几倍数 ÷ 一倍数（倍不是单位！）"];
+const TOTAL=10;
+let GS,GT,qi,hearts,stars,cur,slots,stage,locked,types;
+const row=(n,c,g)=>`<div class="row ${c}">${Array(n).fill(g).join(" ")}</div>`;
+function gen(type){
+ const [s,t]=PAIRS[R(0,PAIRS.length-1)];GS=s;GT=t;
+ const A=R(2,4),B=R(2,4),N=A*B;
+ const S=`<b class="g1">${s}</b>`,T=`<b class="g2">${t}</b>`;
+ if(type==0)return{type,ans:A*B,unit:"个",nums:[A,B],op:"×",q:`${S} 有 ${A} 个，${T} 是 ${S} 的 ${B} 倍，${T} 有几个？`,vis:row(A,"g1",s),f:`${A} × ${B} = ${N}（个）`,bad:[A+B,N+A,N-A]};
+ if(type==1)return{type,ans:A,unit:"个",nums:[N,B],op:"÷",q:`${T} 有 ${N} 个，是 ${S} 的 ${B} 倍，${S} 有几个？`,vis:row(N,"g2",t),f:`${N} ÷ ${B} = ${A}（个）`,bad:[N-B,N+B,B]};
+ return{type,ans:B,unit:"倍",nums:[N,A],op:"÷",q:`${S} 有 ${A} 个，${T} 有 ${N} 个，${T} 是 ${S} 的几倍？`,vis:row(A,"g1",s)+row(N,"g2",t),f:`${N} ÷ ${A} = ${B}`,bad:[N-A,N+A,A]};
+}
+function home(){
+ $.innerHTML=`<h1>🎯 倍的认识<br>闯关小游戏</h1><p class="sub">共 ${TOTAL} 题，把算式列完整。3 颗爱心。</p><button class="go" onclick="start()">开始闯关</button>`;
+}
+function start(){
+ qi=0;hearts=3;stars=0;
+ types=shuf([0,1,2,0,1,2,0,1,2,R(0,2)]);
+ next();
+}
+function next(){
+ if(hearts<=0)return end(false);
+ if(qi>=TOTAL)return end(true);
+ cur=gen(types[qi]);cur.units=cur.unit=="个";slots=[];locked=false;
+ const dis=[];cur.bad.concat([cur.ans+1]).forEach(x=>{if(x>0&&x!=cur.ans&&!cur.nums.includes(x)&&!dis.includes(x)&&dis.length<2)dis.push(x)});
+ cur.tiles=shuf([...cur.nums,cur.ans,...dis].map(v=>({v,t:"n"})).concat([{v:"×",t:"o"},{v:"÷",t:"o"}],cur.units?[{v:"个",t:"u"}]:[])).map((x,i)=>({...x,k:i}));
+ draw();
+}
+function draw(){
+ const head=`<div class="top"><span>第 ${qi+1}/${TOTAL} 题</span><span>${"❤️".repeat(hearts)+"🤍".repeat(3-hearts)}</span></div><div class="bar"><i style="width:${qi*100/TOTAL}%"></i></div>`;
+ const sl=i=>`<div class="slot ${slots[i]?"f":""}" onclick="unset(${i})">${slots[i]?slots[i].v:""}</div>`;
+ const body=`<div class="q">${cur.q}</div><div id="vis">${cur.vis}</div><div class="step">列式：点一点，把算式摆完整${cur.units?"（写上答案和单位）":"（写上答案）"}</div>
+ <div class="eq">${sl(0)}${sl(1)}${sl(2)}<span>=</span>${sl(3)}${cur.units?sl(4):""}</div>
+ <div class="tiles">${cur.tiles.map(t=>`<button class="tile" ${slots.some(x=>x&&x.k==t.k)?"disabled":""} onclick="setT(${t.k})">${t.v}</button>`).join("")}</div>`;
+ $.innerHTML=head+`<div class="card">${body}<div class="fb" id="fb"></div></div>`;
+}
+function setT(k){
+ if(locked)return;
+ const rg=cur.units?[0,1,2,3,4]:[0,1,2,3];const i=rg.find(i=>!slots[i]);
+ if(i===undefined)return;
+ slots[i]=cur.tiles.find(t=>t.k==k);
+ if(rg.every(i=>slots[i]))return check();
+ draw();
+}
+function unset(i){if(locked)return;slots[i]=undefined;draw()}
+function check(){
+ const [a,b,c,d,e]=slots,num=x=>x.t=="n",[n0,n1]=cur.nums;
+ let ok=false;
+ if(num(a)&&!num(b)&&num(c)&&num(d)&&b.v==cur.op&&d.v==cur.ans&&(!cur.units||(e.t=="u"&&e.v=="个"))){
+  ok=cur.op=="×"?((a.v==n0&&c.v==n1)||(a.v==n1&&c.v==n0)):(a.v==n0&&c.v==n1);
+ }
+ locked=true;draw();
+ const fb=document.getElementById("fb");
+ if(ok){
+  stars++;qi++;
+  const n=cur.nums,one=cur.type==0?n[0]:cur.type==1?cur.ans:n[1],cnt=cur.type==0?n[1]:cur.type==1?n[1]:cur.ans;
+  const G=(k,c,g)=>`<div class="grp ${c}">${Array(k).fill(g).join(" ")}</div>`;
+  document.getElementById("vis").innerHTML=`<div class="cap">圈一圈：${one} 个圈成 1 份</div><div class="grps">${G(one,"g1",GS)}</div><div class="cap">${GT} 圈出了 ${cnt} 份</div><div class="grps">${Array(cnt).fill(0).map(()=>G(one,"g2",GT)).join("")}</div>`;
+  fb.innerHTML="🎉 列对啦！"+cur.f+"<br><br><button class='go' onclick='next()'>下一题 ▶</button>";
+ }else{
+  hearts--;
+  fb.innerHTML="💔 再想想。提示："+TIP[cur.type];
+  setTimeout(()=>{if(hearts<=0)return end(false);slots=[];locked=false;draw()},2000);
+ }
+}
+function end(win){
+ $.innerHTML=`<div class="card"><div class="big">${win?"🏆":"😢"}</div>
+ <h1 style="text-align:center;font-size:30px">${win?"通关啦！":"爱心用完啦"}</h1>
+ <p class="sub" style="text-align:center">⭐ 答对 ${stars} / ${TOTAL} 题</p>
+ ${win?"":`<p class="sub">${TIP.map(t=>"· "+t).join("<br>")}</p>`}</div>
+ <button class="go" onclick="start()">再玩一次</button>`;
+}
+home();
+</script>
+</body>
+</html>
